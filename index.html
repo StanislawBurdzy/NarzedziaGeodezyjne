@@ -1,0 +1,1023 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Narzędzia Geodezyjne</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@300;400;600;700&family=Sora:wght@300;400;600;700&display=swap');
+
+  :root {
+    --bg:        #0d1117;
+    --surface:   #161b22;
+    --surface2:  #1f2937;
+    --border:    #30363d;
+    --accent:    #58a6ff;
+    --accent2:   #3fb950;
+    --accent3:   #f78166;
+    --accent4:   #e3b341;
+    --text:      #e6edf3;
+    --text-muted:#8b949e;
+    --radius:    10px;
+    --mono:      'JetBrains Mono', monospace;
+    --sans:      'Sora', sans-serif;
+  }
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--sans);
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+  }
+
+  /* ── HEADER ── */
+  header {
+    background: linear-gradient(135deg, #0d1117 0%, #161b22 100%);
+    border-bottom: 1px solid var(--border);
+    padding: 18px 32px;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+  }
+  header .logo {
+    width: 38px; height: 38px;
+    background: linear-gradient(135deg, var(--accent), #1f6feb);
+    border-radius: 8px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 18px;
+  }
+  header h1 { font-size: 1.15rem; font-weight: 700; letter-spacing: .04em; }
+  header span { font-size: .78rem; color: var(--text-muted); font-weight: 300; }
+
+  /* ── TABS ── */
+  nav.tabs {
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    overflow-x: auto;
+    scrollbar-width: none;
+    padding: 0 16px;
+  }
+  nav.tabs::-webkit-scrollbar { display: none; }
+  nav.tabs button {
+    background: none; border: none; cursor: pointer;
+    color: var(--text-muted);
+    font-family: var(--sans);
+    font-size: .82rem; font-weight: 500;
+    padding: 14px 18px;
+    border-bottom: 2px solid transparent;
+    white-space: nowrap;
+    transition: color .2s, border-color .2s;
+    display: flex; align-items: center; gap: 7px;
+  }
+  nav.tabs button:hover { color: var(--text); }
+  nav.tabs button.active {
+    color: var(--accent);
+    border-bottom-color: var(--accent);
+  }
+  nav.tabs button .tab-icon { font-size: 1rem; }
+
+  /* ── MAIN ── */
+  main { flex: 1; padding: 28px 32px; max-width: 1200px; width: 100%; margin: 0 auto; }
+  .tab-panel { display: none; }
+  .tab-panel.active { display: block; animation: fadeIn .25s ease; }
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
+
+  /* ── CARDS ── */
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 22px 24px;
+    margin-bottom: 18px;
+  }
+  .card-title {
+    font-size: .82rem; font-weight: 600; text-transform: uppercase;
+    letter-spacing: .08em; color: var(--text-muted);
+    margin-bottom: 16px; display: flex; align-items: center; gap: 8px;
+  }
+  .card-title::before {
+    content: '';
+    display: inline-block; width: 3px; height: 14px;
+    background: var(--accent); border-radius: 2px;
+  }
+
+  /* ── GRID ── */
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+  .grid-3 { display: grid; grid-template-columns: repeat(3,1fr); gap: 14px; }
+  @media (max-width: 700px) { .grid-2, .grid-3 { grid-template-columns: 1fr; } }
+
+  /* ── FORM ELEMENTS ── */
+  label { font-size: .8rem; color: var(--text-muted); margin-bottom: 5px; display: block; }
+  input[type=text], input[type=number], textarea, select {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    color: var(--text);
+    font-family: var(--mono);
+    font-size: .85rem;
+    padding: 8px 12px;
+    width: 100%;
+    outline: none;
+    transition: border-color .2s;
+  }
+  input:focus, textarea:focus, select:focus { border-color: var(--accent); }
+  textarea { resize: vertical; min-height: 130px; }
+
+  /* ── BUTTONS ── */
+  .btn {
+    border: none; cursor: pointer;
+    border-radius: 6px; font-family: var(--sans);
+    font-size: .84rem; font-weight: 600;
+    padding: 9px 20px; transition: opacity .15s, transform .1s;
+    display: inline-flex; align-items: center; gap: 7px;
+  }
+  .btn:hover { opacity: .88; transform: translateY(-1px); }
+  .btn:active { transform: translateY(0); }
+  .btn-primary { background: var(--accent); color: #0d1117; }
+  .btn-success { background: var(--accent2); color: #0d1117; }
+  .btn-warn    { background: var(--accent4); color: #0d1117; }
+  .btn-danger  { background: var(--accent3); color: #0d1117; }
+  .btn-sm { padding: 6px 14px; font-size: .78rem; }
+
+  /* ── RESULTS ── */
+  .result-box {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 16px 18px;
+    font-family: var(--mono);
+    font-size: .85rem;
+    line-height: 1.7;
+  }
+  .result-row { display: flex; justify-content: space-between; align-items: center; padding: 4px 0; border-bottom: 1px solid #1c2128; }
+  .result-row:last-child { border-bottom: none; }
+  .result-label { color: var(--text-muted); font-size: .82rem; }
+  .result-val { color: var(--accent2); font-weight: 600; font-size: .92rem; }
+  .result-val.warn { color: var(--accent4); }
+  .result-val.err  { color: var(--accent3); }
+
+  /* ── DATA TABLE ── */
+  .data-table-wrap { overflow-x: auto; }
+  table { border-collapse: collapse; width: 100%; font-size: .82rem; font-family: var(--mono); }
+  th { background: var(--surface2); color: var(--text-muted); text-transform: uppercase; letter-spacing: .06em; font-size: .74rem; padding: 8px 12px; text-align: right; border-bottom: 1px solid var(--border); }
+  th:first-child { text-align: left; }
+  td { padding: 6px 12px; text-align: right; border-bottom: 1px solid #1c2128; color: var(--text); }
+  td:first-child { text-align: left; color: var(--text-muted); }
+  tr:hover td { background: rgba(88,166,255,.05); }
+  tr.highlight td { color: var(--accent); }
+
+  /* ── CHART WRAPPER ── */
+  .chart-wrap { position: relative; height: 320px; }
+
+  /* ── STATUS BADGE ── */
+  .badge {
+    display: inline-block; padding: 2px 10px; border-radius: 20px;
+    font-size: .72rem; font-weight: 600; font-family: var(--mono);
+  }
+  .badge-ok   { background: rgba(63,185,80,.18); color: var(--accent2); }
+  .badge-warn { background: rgba(227,179,65,.18); color: var(--accent4); }
+  .badge-err  { background: rgba(247,129,102,.18); color: var(--accent3); }
+
+  /* ── SERIAL ── */
+  .serial-terminal {
+    background: #000;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 14px;
+    font-family: var(--mono);
+    font-size: .82rem;
+    height: 220px;
+    overflow-y: auto;
+    color: #39d353;
+    line-height: 1.6;
+  }
+  .serial-status { display: flex; align-items: center; gap: 8px; }
+  .dot { width: 9px; height: 9px; border-radius: 50%; background: var(--accent3); }
+  .dot.connected { background: var(--accent2); animation: pulse 1.5s infinite; }
+  @keyframes pulse { 0%,100%{opacity:1;} 50%{opacity:.4;} }
+
+  /* ── FILE DROP ── */
+  .file-drop {
+    border: 2px dashed var(--border);
+    border-radius: var(--radius);
+    padding: 36px;
+    text-align: center;
+    cursor: pointer;
+    transition: border-color .2s, background .2s;
+  }
+  .file-drop:hover, .file-drop.dragover {
+    border-color: var(--accent);
+    background: rgba(88,166,255,.05);
+  }
+  .file-drop .icon { font-size: 2.2rem; margin-bottom: 10px; display: block; }
+  .file-drop p { color: var(--text-muted); font-size: .85rem; }
+
+  /* separator */
+  .sep { height: 1px; background: var(--border); margin: 18px 0; }
+
+  .flex-row { display: flex; gap: 12px; align-items: flex-end; flex-wrap: wrap; }
+  .flex-1 { flex: 1; min-width: 120px; }
+  .mt-2 { margin-top: 8px; }
+  .mt-3 { margin-top: 14px; }
+
+  .info-box {
+    background: rgba(88,166,255,.07);
+    border: 1px solid rgba(88,166,255,.25);
+    border-radius: 8px;
+    padding: 12px 16px;
+    font-size: .82rem;
+    color: #a8c8ff;
+    line-height: 1.6;
+    margin-bottom: 14px;
+  }
+  .info-box strong { color: var(--accent); }
+
+  /* tooltip / formula display */
+  .formula {
+    font-family: var(--mono); font-size: .8rem;
+    color: var(--accent4); background: rgba(227,179,65,.08);
+    border-left: 3px solid var(--accent4);
+    padding: 8px 12px; border-radius: 0 6px 6px 0;
+    margin: 10px 0; white-space: pre-wrap;
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">📡</div>
+  <div>
+    <h1>Narzędzia Geodezyjne</h1>
+    <span>Elektroniczny pomiar odległości · Korekcje instrumentalne · Optyka atmosferyczna</span>
+  </div>
+</header>
+
+<nav class="tabs">
+  <button class="active" onclick="showTab(0)"><span class="tab-icon">⊕</span> Kolimacja</button>
+  <button onclick="showTab(1)"><span class="tab-icon">∠</span> Inklinacja</button>
+  <button onclick="showTab(2)"><span class="tab-icon">λ</span> Ng₀(λ)</button>
+  <button onclick="showTab(3)"><span class="tab-icon">🌡</span> Poprawka atm.</button>
+  <button onclick="showTab(4)"><span class="tab-icon">📂</span> Import pliku</button>
+  <button onclick="showTab(5)"><span class="tab-icon">◠</span> Łuk–Cięciwa</button>
+  <button onclick="showTab(6)"><span class="tab-icon">🔌</span> RS-232</button>
+</nav>
+
+<main>
+
+<!-- ═══════════════ TAB 0 – KOLIMACJA ═══════════════ -->
+<div class="tab-panel active" id="tab0">
+  <div class="grid-2">
+    <div>
+      <div class="card">
+        <div class="card-title">Import danych</div>
+        <div class="info-box">
+          Wklej pary odczytów (odczyt I i II) oddzielone spacją, tabulatorem lub średnikiem. Jedna para na linię. Wartości w gradach cc (np. <strong>101,4598</strong> lub <strong>101.4598</strong>).
+        </div>
+        <label>Dane kolimacji (odczyt I  odczyt II)</label>
+        <textarea id="kolDataRaw" placeholder="101,4598  301,4586
+101,4596  301,4588
+101,4599  301,4594">101,4598  301,4586
+101,4596  301,4588
+101,4599  301,4594</textarea>
+        <div class="mt-2" style="display:flex;gap:10px;">
+          <button class="btn btn-primary" onclick="calcKolimacja()">▶ Oblicz kolimację</button>
+          <label class="btn btn-warn btn-sm" style="cursor:pointer;">
+            📁 Wczytaj plik
+            <input type="file" accept=".txt,.csv" style="display:none" onchange="loadFileToTextarea(this,'kolDataRaw')">
+          </label>
+        </div>
+      </div>
+      <div class="card" id="kolResults" style="display:none">
+        <div class="card-title">Wyniki kolimacji</div>
+        <div class="result-box" id="kolResultBox"></div>
+        <div class="sep"></div>
+        <div class="data-table-wrap"><table id="kolTable"></table></div>
+      </div>
+    </div>
+    <div>
+      <div class="card">
+        <div class="card-title">Korekcja odczytu</div>
+        <div class="formula">Poprawiony odczyt koła poziomego:
+  Hz_popr = Hz_obs − c_śr
+  (gdy Hz w I pozycji lunety)</div>
+        <div class="flex-row">
+          <div class="flex-1">
+            <label>Odczyt koła poziomego [g cc]</label>
+            <input type="number" id="kolHz" step="0.0001" placeholder="np. 125.3456">
+          </div>
+          <div class="flex-1">
+            <label>Odczyt koła pionowego [g cc]</label>
+            <input type="number" id="kolV" step="0.0001" placeholder="np. 95.1234">
+          </div>
+        </div>
+        <div class="flex-row mt-2">
+          <div class="flex-1">
+            <label>Pozycja lunety</label>
+            <select id="kolPoz">
+              <option value="1">I pozycja (lewa)</option>
+              <option value="2">II pozycja (prawa)</option>
+            </select>
+          </div>
+          <button class="btn btn-success" onclick="applyKolimacja()">Oblicz</button>
+        </div>
+        <div class="result-box mt-3" id="kolCorrResult" style="display:none"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════ TAB 1 – INKLINACJA ═══════════════ -->
+<div class="tab-panel" id="tab1">
+  <div class="grid-2">
+    <div>
+      <div class="card">
+        <div class="card-title">Parametry i dane</div>
+        <div class="info-box">
+          Podaj kolimację <strong>c</strong> [cc], jej błąd <strong>mc</strong> [cc] oraz kąt zenitalny <strong>z</strong> [g cc]. Następnie wklej pary odczytów inklinacji.
+        </div>
+        <div class="grid-3" style="margin-bottom:12px;">
+          <div><label>Kolimacja c [cc]</label><input type="number" id="inkC" value="5.5" step="0.1"></div>
+          <div><label>m<sub>c</sub> [cc]</label><input type="number" id="inkMc" value="0.9" step="0.1"></div>
+          <div><label>Kąt z [g cc]</label><input type="number" id="inkZ" value="81.9768" step="0.0001"></div>
+        </div>
+        <label>Dane inklinacji (odczyt I  odczyt II)</label>
+        <textarea id="inkDataRaw" placeholder="60,2702  260,2679
+60,2706  260,2688
+60,2710  260,2686">60,2702  260,2679
+60,2706  260,2688
+60,2710  260,2686</textarea>
+        <div class="mt-2" style="display:flex;gap:10px;">
+          <button class="btn btn-primary" onclick="calcInklinacja()">▶ Oblicz inklinację</button>
+          <label class="btn btn-warn btn-sm" style="cursor:pointer;">
+            📁 Wczytaj plik
+            <input type="file" accept=".txt,.csv" style="display:none" onchange="loadFileToTextarea(this,'inkDataRaw')">
+          </label>
+        </div>
+      </div>
+      <div class="card" id="inkResults" style="display:none">
+        <div class="card-title">Wyniki inklinacji</div>
+        <div class="result-box" id="inkResultBox"></div>
+        <div class="sep"></div>
+        <div class="data-table-wrap"><table id="inkTable"></table></div>
+      </div>
+    </div>
+    <div>
+      <div class="card">
+        <div class="card-title">Korekcja odczytu</div>
+        <div class="formula">Poprawiony kąt zenitalny:
+  z_popr = z_obs − i_śr
+  gdzie i_śr to średnia inklinacja [cc]</div>
+        <div class="flex-row">
+          <div class="flex-1">
+            <label>Odczyt koła poziomego [g cc]</label>
+            <input type="number" id="inkHz" step="0.0001" placeholder="np. 125.3456">
+          </div>
+          <div class="flex-1">
+            <label>Odczyt koła pionowego [g cc]</label>
+            <input type="number" id="inkVobs" step="0.0001" placeholder="np. 81.9768">
+          </div>
+        </div>
+        <button class="btn btn-success mt-2" onclick="applyInklinacja()">Oblicz</button>
+        <div class="result-box mt-3" id="inkCorrResult" style="display:none"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════ TAB 2 – Ng0 ═══════════════ -->
+<div class="tab-panel" id="tab2">
+  <div class="card">
+    <div class="card-title">Współczynnik refrakcji grupowej Ng₀ – atmosfera normalna</div>
+    <div class="info-box">
+      Wzór Ciddor dla atmosfery normalnej (0°C, 1013.25 hPa, 0.03% CO₂):<br>
+      <strong>Ng₀ = 287.6155 + 4.8866/ν² + 0.0680/ν⁴</strong> &nbsp;[ppm]<br>
+      gdzie <strong>ν</strong> = długość fali w mikrometrach (μm). Zakres: 400–1600 nm.
+    </div>
+    <div style="display:flex;gap:10px;align-items:flex-end;margin-bottom:14px;">
+      <button class="btn btn-primary" onclick="calcNg0()">▶ Generuj wykres i tabelę</button>
+    </div>
+    <div class="chart-wrap"><canvas id="ng0Chart"></canvas></div>
+  </div>
+  <div class="card">
+    <div class="card-title">Tabela Ng₀ co 10 nm (400–1600 nm)</div>
+    <div class="data-table-wrap"><table id="ng0Table"></table></div>
+  </div>
+</div>
+
+<!-- ═══════════════ TAB 3 – POPRAWKA ATM ═══════════════ -->
+<div class="tab-panel" id="tab3">
+  <div class="grid-2">
+    <div>
+      <div class="card">
+        <div class="card-title">Dane atmosferyczne</div>
+        <div class="info-box">
+          Wprowadź warunki atmosferyczne. Ciśnienie pary wodnej obliczane psychrometrycznie wg Assmana.
+        </div>
+        <div class="grid-2">
+          <div><label>Długość fali λ [nm]</label><input type="number" id="atmLambda" value="632.8" step="0.1"></div>
+          <div><label>Temperatura sucha t [°C]</label><input type="number" id="atmTs" value="15" step="0.1"></div>
+          <div><label>Temperatura mokra t' [°C]</label><input type="number" id="atmTm" value="12" step="0.1"></div>
+          <div><label>Ciśnienie p [hPa]</label><input type="number" id="atmP" value="1013.25" step="0.01"></div>
+          <div style="grid-column:1/-1"><label>Pomierzona długość D [m]</label><input type="number" id="atmD" value="5177.02" step="0.001"></div>
+        </div>
+        <button class="btn btn-primary mt-2" onclick="calcAtm()">▶ Oblicz poprawkę</button>
+      </div>
+    </div>
+    <div>
+      <div class="card" id="atmResults">
+        <div class="card-title">Wyniki</div>
+        <div class="formula">ΔD = (Ng₀_std − Ng) [ppm]
+Ng = Ng₀·0.269578·p/T − 11.27·e/T
+e = Ew'− 0.000662·p·(t−t')
+Ew' = 6.1078·exp(17.269·t'/(237.30+t'))</div>
+        <div class="result-box" id="atmResultBox">
+          <div style="color:var(--text-muted);text-align:center;padding:20px;">Wprowadź dane i kliknij Oblicz</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════ TAB 4 – IMPORT PLIKU ═══════════════ -->
+<div class="tab-panel" id="tab4">
+  <div class="card">
+    <div class="card-title">Wczytaj plik z danymi pomiarowymi</div>
+    <div class="info-box">
+      Format pliku: <strong>lp; ts; tm; p; długość_mierzona;</strong><br>
+      Przykład: <code>1;15;20;1002.48;5177.02;</code><br>
+      Separator: średnik (;). Pierwsza linia może być nagłówkiem.
+    </div>
+    <div class="grid-2">
+      <div>
+        <label>Długość fali λ [nm] (dla poprawki)</label>
+        <input type="number" id="impLambda" value="632.8" step="0.1">
+      </div>
+    </div>
+    <div class="sep"></div>
+    <div class="file-drop" id="fileDrop" onclick="document.getElementById('fileInput').click()">
+      <span class="icon">📄</span>
+      <p><strong>Kliknij lub przeciągnij plik TXT/CSV</strong></p>
+      <p style="margin-top:5px">Format: lp; ts; tm; p; długość_mierzona;</p>
+      <input type="file" id="fileInput" accept=".txt,.csv" style="display:none" onchange="handleFileImport(this)">
+    </div>
+    <div class="sep"></div>
+    <label>Lub wklej dane ręcznie</label>
+    <textarea id="impRaw" placeholder="lp;ts;tm;p;dl
+1;15;20;1002.48;5177.02
+2;16;13;1001.50;3200.00"></textarea>
+    <div class="mt-2">
+      <button class="btn btn-primary" onclick="calcImport()">▶ Oblicz i wygeneruj tabelę</button>
+    </div>
+  </div>
+  <div class="card" id="impResults" style="display:none">
+    <div class="card-title">Wyniki z poprawkami</div>
+    <div class="data-table-wrap"><table id="impTable"></table></div>
+    <div class="mt-2">
+      <button class="btn btn-success btn-sm" onclick="exportCSV()">⬇ Eksport CSV</button>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════ TAB 5 – ŁUK–CIĘCIWA ═══════════════ -->
+<div class="tab-panel" id="tab5">
+  <div class="card">
+    <div class="card-title">Różnica łuk–cięciwa</div>
+    <div class="info-box">
+      Wzór: <strong>Δc = −d³ / (24·R²)</strong> [m]<br>
+      gdzie R = 6 371 000 m (promień Ziemi), d – długość łuku [m]. Wynik w mm.
+    </div>
+    <button class="btn btn-primary" onclick="calcArcChord()">▶ Generuj wykres i tabelę (1–100 km)</button>
+    <div class="chart-wrap mt-3"><canvas id="arcChart"></canvas></div>
+  </div>
+  <div class="card">
+    <div class="card-title">Tabela różnic Δ(łuk–cięciwa) co 1 km</div>
+    <div class="data-table-wrap"><table id="arcTable"></table></div>
+  </div>
+</div>
+
+<!-- ═══════════════ TAB 6 – RS-232 ═══════════════ -->
+<div class="tab-panel" id="tab6">
+  <div class="grid-2">
+    <div>
+      <div class="card">
+        <div class="card-title">Konfiguracja portu</div>
+        <div class="info-box">
+          Obsługa portu RS-232 przez Web Serial API (wymaga przeglądarki Chrome/Edge ≥ 89 i połączenia przez HTTPS lub localhost).
+        </div>
+        <div class="grid-2">
+          <div>
+            <label>Prędkość [baud]</label>
+            <select id="serialBaud">
+              <option>1200</option><option>2400</option><option>4800</option>
+              <option value="9600" selected>9600</option>
+              <option>19200</option><option>38400</option><option>57600</option><option>115200</option>
+            </select>
+          </div>
+          <div>
+            <label>Bity danych</label>
+            <select id="serialData"><option value="7">7</option><option value="8" selected>8</option></select>
+          </div>
+          <div>
+            <label>Parzystość</label>
+            <select id="serialParity"><option value="none" selected>None</option><option value="even">Even</option><option value="odd">Odd</option></select>
+          </div>
+          <div>
+            <label>Bity stopu</label>
+            <select id="serialStop"><option value="1" selected>1</option><option value="2">2</option></select>
+          </div>
+        </div>
+        <div class="flex-row mt-2">
+          <button class="btn btn-primary" onclick="serialConnect()">🔌 Połącz</button>
+          <button class="btn btn-danger" onclick="serialDisconnect()">✕ Rozłącz</button>
+        </div>
+        <div class="serial-status mt-2">
+          <div class="dot" id="serialDot"></div>
+          <span id="serialStatus" style="font-size:.82rem;color:var(--text-muted)">Niepołączony</span>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-title">Wyślij dane</div>
+        <label>Dane do wysłania (ASCII)</label>
+        <input type="text" id="serialSend" placeholder="Wpisz komendę lub dane...">
+        <div class="flex-row mt-2">
+          <button class="btn btn-success" onclick="serialSendData()">➤ Wyślij</button>
+          <label style="display:flex;align-items:center;gap:6px;font-size:.82rem;cursor:pointer;">
+            <input type="checkbox" id="serialCRLF" checked> CR+LF
+          </label>
+        </div>
+      </div>
+    </div>
+    <div>
+      <div class="card" style="height:100%">
+        <div class="card-title">Terminal odbioru</div>
+        <div class="serial-terminal" id="serialTerminal">
+          <span style="color:#4a5568">&gt; Terminal RS-232 gotowy...</span><br>
+        </div>
+        <div class="flex-row mt-2">
+          <button class="btn btn-warn btn-sm" onclick="clearTerminal()">🗑 Wyczyść</button>
+          <button class="btn btn-success btn-sm" onclick="copyTerminal()">📋 Kopiuj</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+</main>
+
+<script>
+// ══════════════════════════════════════════════════
+//  UTILITIES
+// ══════════════════════════════════════════════════
+
+function showTab(i) {
+  document.querySelectorAll('.tab-panel').forEach((p,j)=>p.classList.toggle('active',j===i));
+  document.querySelectorAll('nav.tabs button').forEach((b,j)=>b.classList.toggle('active',j===i));
+  if(i===2 && !ng0Generated) calcNg0();
+  if(i===5 && !arcGenerated) calcArcChord();
+}
+
+// Parse Polish decimal comma 
+function pNum(s){
+  if(s===undefined||s===null) return NaN;
+  return parseFloat(String(s).replace(',','.').replace(/\s/g,''));
+}
+
+function fmtCC(v, dec=4){ return v.toFixed(dec)+' cc'; }
+function fmtM(v, dec=4){ return v.toFixed(dec)+' m'; }
+function fmtPPM(v){ return v.toFixed(4)+' ppm'; }
+
+function loadFileToTextarea(inp, targetId) {
+  const file = inp.files[0]; if(!file) return;
+  const reader = new FileReader();
+  reader.onload = e => { document.getElementById(targetId).value = e.target.result; };
+  reader.readAsText(file,'UTF-8');
+}
+
+function parsePairs(raw) {
+  return raw.trim().split('\n')
+    .map(line => line.trim())
+    .filter(line => line && !/^[a-zA-Z]/.test(line))
+    .map(line => {
+      const parts = line.split(/[\s\t;,]+/).map(p=>p.trim()).filter(Boolean);
+      if(parts.length < 2) return null;
+      // handle "101,4598" as single token
+      const v1 = pNum(parts[0]), v2 = pNum(parts[1]);
+      return isNaN(v1)||isNaN(v2) ? null : [v1, v2];
+    })
+    .filter(Boolean);
+}
+
+// ══════════════════════════════════════════════════
+//  TAB 0 – KOLIMACJA
+// ══════════════════════════════════════════════════
+let kolMean = null;
+
+function calcKolimacja() {
+  const raw = document.getElementById('kolDataRaw').value;
+  const pairs = parsePairs(raw);
+  if(pairs.length < 2) { alert('Potrzebne co najmniej 2 pary odczytów.'); return; }
+
+  // kolimacja dla każdej pary: c_i = (I - (II - 200)) / 2  [w cc, czyli gradach cc]
+  // Zakładamy odczyty w gradach i minutach cc (format GGGG.cccc gdzie cc to setne gradu)
+  const cols = pairs.map(([i1,i2]) => (i1 - (i2 - 200)) / 2);
+  kolMean = cols.reduce((s,v)=>s+v,0)/cols.length;
+  const residuals = cols.map(c => c - kolMean);
+  const vv = residuals.map(v=>v*v);
+  const sumVV = vv.reduce((s,v)=>s+v,0);
+  const mk = Math.sqrt(sumVV/(cols.length-1));
+
+  document.getElementById('kolResultBox').innerHTML = `
+    <div class="result-row"><span class="result-label">Liczba par odczytów</span><span class="result-val">${cols.length}</span></div>
+    <div class="result-row"><span class="result-label">Średnia kolimacja c̄</span><span class="result-val">${kolMean.toFixed(4)} cc</span></div>
+    <div class="result-row"><span class="result-label">Błąd średni m<sub>kol</sub></span><span class="result-val warn">${mk.toFixed(4)} cc</span></div>
+    <div class="result-row"><span class="result-label">Suma [vv]</span><span class="result-val">${sumVV.toFixed(4)}</span></div>`;
+
+  // table
+  let html = '<thead><tr><th>Lp.</th><th>Odczyt I [cc]</th><th>Odczyt II [cc]</th><th>c<sub>i</sub> [cc]</th><th>v<sub>i</sub></th><th>v²</th></tr></thead><tbody>';
+  pairs.forEach(([i1,i2],idx)=>{
+    html+=`<tr><td>${idx+1}</td><td>${i1.toFixed(4)}</td><td>${i2.toFixed(4)}</td><td>${cols[idx].toFixed(4)}</td><td>${residuals[idx].toFixed(4)}</td><td>${vv[idx].toFixed(4)}</td></tr>`;
+  });
+  html+=`</tbody>`;
+  document.getElementById('kolTable').innerHTML=html;
+  document.getElementById('kolResults').style.display='block';
+}
+
+function applyKolimacja(){
+  if(kolMean===null){alert('Najpierw oblicz kolimację.');return;}
+  const hz=pNum(document.getElementById('kolHz').value);
+  const v=pNum(document.getElementById('kolV').value);
+  const poz=parseInt(document.getElementById('kolPoz').value);
+  if(isNaN(hz)||isNaN(v)){alert('Wpisz odczyty koła poziomego i pionowego.');return;}
+  const sign = poz===1?-1:+1;
+  const hzPopr = hz + sign*kolMean;
+  document.getElementById('kolCorrResult').style.display='block';
+  document.getElementById('kolCorrResult').innerHTML=`
+    <div class="result-row"><span class="result-label">Odczyt Hz (obs)</span><span class="result-val">${hz.toFixed(4)} g</span></div>
+    <div class="result-row"><span class="result-label">Średnia kolimacja</span><span class="result-val warn">${kolMean.toFixed(4)} cc</span></div>
+    <div class="result-row"><span class="result-label">Poprawiony Hz</span><span class="result-val">${hzPopr.toFixed(4)} g</span></div>
+    <div class="result-row"><span class="result-label">Odczyt V (obs)</span><span class="result-val">${v.toFixed(4)} g</span></div>`;
+}
+
+// ══════════════════════════════════════════════════
+//  TAB 1 – INKLINACJA
+// ══════════════════════════════════════════════════
+let inkMean = null;
+
+function calcInklinacja() {
+  const raw = document.getElementById('inkDataRaw').value;
+  const c  = pNum(document.getElementById('inkC').value);
+  const mc = pNum(document.getElementById('inkMc').value);
+  const z  = pNum(document.getElementById('inkZ').value);
+  const pairs = parsePairs(raw);
+  if(pairs.length < 2) { alert('Potrzebne co najmniej 2 pary odczytów.'); return; }
+
+  // inklinacja dla każdej pary: i_i = (I + II) / 2 - z
+  // Odczyty z II pozycji lunety: II nominalne = I + 200g (sprawdzenie)
+  // Wzór z PPTX: odcz_i = (I + (II - 200)) / 2 ; inkl_i = odcz_i - z
+  const odczyty = pairs.map(([i1,i2]) => (i1 + (i2 - 200)) / 2);
+  const inkl    = odczyty.map(o => o - z);
+  inkMean = inkl.reduce((s,v)=>s+v,0)/inkl.length;
+  const residuals = inkl.map(v=>v-inkMean);
+  const vv=residuals.map(v=>v*v);
+  const sumVV=vv.reduce((s,v)=>s+v,0);
+  const mi_inkl = Math.sqrt(sumVV/(inkl.length-1));
+
+  // mi uwzględniające mc: mi_total = sqrt(mi_inkl^2 + (mc/2)^2)
+  // Wg PPTX wzór: mi = sqrt(mi_inkl^2 + (mc*cos(z)/sin(z))^2/2)
+  // Uproszczony sposób wyświetlania:
+  const zRad = z*Math.PI/200; // grad -> rad
+  const miTotal = Math.sqrt(mi_inkl**2 + (mc*Math.cos(zRad)/Math.sin(zRad))**2);
+
+  inkMean = inkMean; // już ustawione
+  document.getElementById('inkResultBox').innerHTML=`
+    <div class="result-row"><span class="result-label">Liczba par odczytów</span><span class="result-val">${inkl.length}</span></div>
+    <div class="result-row"><span class="result-label">Kąt z [g]</span><span class="result-val">${z.toFixed(4)} g</span></div>
+    <div class="result-row"><span class="result-label">Średnia inklinacja ī</span><span class="result-val">${inkMean.toFixed(4)} cc</span></div>
+    <div class="result-row"><span class="result-label">Błąd inklinacji m<sub>i</sub></span><span class="result-val warn">${mi_inkl.toFixed(4)} cc</span></div>
+    <div class="result-row"><span class="result-label">m<sub>i</sub> z uwzgl. m<sub>c</sub></span><span class="result-val warn">${miTotal.toFixed(4)} cc</span></div>
+    <div class="result-row"><span class="result-label">Suma [vv]</span><span class="result-val">${sumVV.toFixed(4)}</span></div>`;
+
+  let html='<thead><tr><th>Lp.</th><th>Odczyt I</th><th>Odczyt II</th><th>Odczyt śr.</th><th>i<sub>k</sub> [cc]</th><th>v<sub>k</sub></th><th>v²</th></tr></thead><tbody>';
+  pairs.forEach(([i1,i2],idx)=>{
+    html+=`<tr><td>${idx+1}</td><td>${i1.toFixed(4)}</td><td>${i2.toFixed(4)}</td><td>${odczyty[idx].toFixed(4)}</td><td>${inkl[idx].toFixed(4)}</td><td>${residuals[idx].toFixed(4)}</td><td>${vv[idx].toFixed(4)}</td></tr>`;
+  });
+  html+='</tbody>';
+  document.getElementById('inkTable').innerHTML=html;
+  document.getElementById('inkResults').style.display='block';
+}
+
+function applyInklinacja(){
+  if(inkMean===null){alert('Najpierw oblicz inklinację.');return;}
+  const hz=pNum(document.getElementById('inkHz').value);
+  const vobs=pNum(document.getElementById('inkVobs').value);
+  if(isNaN(hz)||isNaN(vobs)){alert('Wpisz odczyty.');return;}
+  const vPopr = vobs - inkMean/10000; // cc -> grady (inklinacja jest w cc)
+  // właściwa konwersja: inkMean w [cc setnych gradu], 1 g = 10000 cc
+  // Ale z PPTX widać wartości -56.93 cc – to znaczy cc (setne gradu)
+  // 1 grad = 100 c = 10000 cc
+  const vPopr2 = vobs - inkMean/10000;
+  document.getElementById('inkCorrResult').style.display='block';
+  document.getElementById('inkCorrResult').innerHTML=`
+    <div class="result-row"><span class="result-label">Odczyt Hz</span><span class="result-val">${hz.toFixed(4)} g</span></div>
+    <div class="result-row"><span class="result-label">Odczyt V (obs)</span><span class="result-val">${vobs.toFixed(4)} g</span></div>
+    <div class="result-row"><span class="result-label">Inklinacja ī</span><span class="result-val warn">${inkMean.toFixed(4)} cc</span></div>
+    <div class="result-row"><span class="result-label">Poprawiony V</span><span class="result-val">${vPopr2.toFixed(6)} g</span></div>`;
+}
+
+// ══════════════════════════════════════════════════
+//  TAB 2 – Ng0
+// ══════════════════════════════════════════════════
+let ng0Generated=false, ng0ChartInst=null;
+
+function ng0(lambdaNm){
+  const v = lambdaNm/1000; // nm -> μm
+  return 287.6155 + 4.8866/(v*v) + 0.0680/(v*v*v*v);
+}
+
+function calcNg0(){
+  ng0Generated=true;
+  const labels=[], vals=[];
+  for(let nm=400;nm<=1600;nm+=10){
+    labels.push(nm);
+    vals.push(ng0(nm));
+  }
+
+  // chart
+  if(ng0ChartInst) ng0ChartInst.destroy();
+  const ctx=document.getElementById('ng0Chart').getContext('2d');
+  ng0ChartInst=new Chart(ctx,{
+    type:'line',
+    data:{labels,datasets:[{
+      label:'Ng₀ [ppm]',data:vals,
+      borderColor:'#58a6ff',backgroundColor:'rgba(88,166,255,.1)',
+      borderWidth:2,pointRadius:0,tension:.4,fill:true
+    }]},
+    options:{
+      responsive:true,maintainAspectRatio:false,
+      plugins:{legend:{labels:{color:'#8b949e',font:{family:'JetBrains Mono'}}},
+        tooltip:{callbacks:{label:c=>`Ng₀ = ${c.parsed.y.toFixed(4)} ppm`}}},
+      scales:{
+        x:{title:{display:true,text:'Długość fali λ [nm]',color:'#8b949e'},
+           ticks:{color:'#8b949e',maxTicksLimit:13},grid:{color:'#1f2937'}},
+        y:{title:{display:true,text:'Ng₀ [ppm]',color:'#8b949e'},
+           ticks:{color:'#8b949e'},grid:{color:'#1f2937'}}
+      }
+    }
+  });
+
+  // table
+  let html='<thead><tr><th>λ [nm]</th><th>ν [μm]</th><th>Ng₀ [ppm]</th></tr></thead><tbody>';
+  for(let nm=400;nm<=1600;nm+=10){
+    const v=(nm/1000).toFixed(4);
+    const n=ng0(nm).toFixed(4);
+    html+=`<tr><td>${nm}</td><td>${v}</td><td>${n}</td></tr>`;
+  }
+  html+='</tbody>';
+  document.getElementById('ng0Table').innerHTML=html;
+}
+
+// ══════════════════════════════════════════════════
+//  TAB 3 – POPRAWKA ATMOSFERYCZNA
+// ══════════════════════════════════════════════════
+
+function calcAtm(){
+  const lambda=pNum(document.getElementById('atmLambda').value);
+  const ts=pNum(document.getElementById('atmTs').value);
+  const tm=pNum(document.getElementById('atmTm').value);
+  const p=pNum(document.getElementById('atmP').value);
+  const D=pNum(document.getElementById('atmD').value);
+
+  if([lambda,ts,tm,p,D].some(isNaN)){alert('Uzupełnij wszystkie pola.');return;}
+
+  const T=ts+273.15;
+  const Ew=6.1078*Math.exp(17.269*tm/(237.30+tm));
+  const e=Ew-0.000662*p*(ts-tm);
+  const Ng0_val=ng0(lambda);
+
+  // Warunki standardowe: T0=273.15, p0=1013.25, e0=10.87
+  const T0=273.15, p0=1013.25, e0=10.87;
+  const Ng_std = Ng0_val*0.269578*(p0/T0) - 11.27*(e0/T0);
+  const Ng_real= Ng0_val*0.269578*(p/T)   - 11.27*(e/T);
+
+  const dN = Ng_std - Ng_real;         // poprawka [ppm]
+  const dD_km = dN;                    // poprawka na km [mm/km] = ppm
+  const dD = dN * D / 1e6;            // [m]
+  const Dpopr = D + dD;
+
+  document.getElementById('atmResultBox').innerHTML=`
+    <div class="result-row"><span class="result-label">Ng₀ (atmosfera normalna)</span><span class="result-val">${Ng0_val.toFixed(4)} ppm</span></div>
+    <div class="result-row"><span class="result-label">Ew' (prężność nasycająca)</span><span class="result-val">${Ew.toFixed(4)} hPa</span></div>
+    <div class="result-row"><span class="result-label">e (prężność pary wodnej)</span><span class="result-val">${e.toFixed(4)} hPa</span></div>
+    <div class="result-row"><span class="result-label">T [K]</span><span class="result-val">${T.toFixed(2)} K</span></div>
+    <div class="result-row"><span class="result-label">Ng_std (warunki std.)</span><span class="result-val">${Ng_std.toFixed(4)} ppm</span></div>
+    <div class="result-row"><span class="result-label">Ng_real (warunki rzecz.)</span><span class="result-val">${Ng_real.toFixed(4)} ppm</span></div>
+    <div class="result-row"><span class="result-label">ΔN = Ng_std − Ng_real</span><span class="result-val warn">${dN.toFixed(4)} ppm</span></div>
+    <div class="result-row"><span class="result-label">Poprawka na km</span><span class="result-val warn">${dD_km.toFixed(4)} mm/km</span></div>
+    <div class="result-row"><span class="result-label">Poprawka do D</span><span class="result-val warn">${(dD*1000).toFixed(4)} mm (${dD.toFixed(6)} m)</span></div>
+    <div class="result-row"><span class="result-label">Długość poprawiona D'</span><span class="result-val">${Dpopr.toFixed(4)} m</span></div>`;
+}
+
+// ══════════════════════════════════════════════════
+//  TAB 4 – IMPORT PLIKU
+// ══════════════════════════════════════════════════
+let impData=[];
+
+function handleFileImport(inp){
+  const file=inp.files[0]; if(!file) return;
+  const r=new FileReader();
+  r.onload=e=>{document.getElementById('impRaw').value=e.target.result;};
+  r.readAsText(file,'UTF-8');
+}
+
+// drag&drop
+const fd=document.getElementById('fileDrop');
+fd.addEventListener('dragover',e=>{e.preventDefault();fd.classList.add('dragover');});
+fd.addEventListener('dragleave',()=>fd.classList.remove('dragover'));
+fd.addEventListener('drop',e=>{
+  e.preventDefault();fd.classList.remove('dragover');
+  const file=e.dataTransfer.files[0];
+  if(file){const r=new FileReader();r.onload=ev=>{document.getElementById('impRaw').value=ev.target.result;};r.readAsText(file,'UTF-8');}
+});
+
+function calcImport(){
+  const raw=document.getElementById('impRaw').value.trim();
+  const lambda=pNum(document.getElementById('impLambda').value);
+  const lines=raw.split('\n').map(l=>l.trim()).filter(Boolean);
+  impData=[];
+  for(const line of lines){
+    const p=line.split(/[;,\t]+/).map(s=>s.trim());
+    if(p.length<5) continue;
+    const lp=pNum(p[0]);
+    if(isNaN(lp)) continue; // header skip
+    const ts=pNum(p[1]),tm=pNum(p[2]),pr=pNum(p[3]),dl=pNum(p[4]);
+    if([ts,tm,pr,dl].some(isNaN)) continue;
+    // calc
+    const T=ts+273.15;
+    const Ew=6.1078*Math.exp(17.269*tm/(237.30+tm));
+    const e=Ew-0.000662*pr*(ts-tm);
+    const Ng0_v=ng0(lambda);
+    const T0=273.15,p0=1013.25,e0=10.87;
+    const Ng_std=Ng0_v*0.269578*(p0/T0)-11.27*(e0/T0);
+    const Ng_r=Ng0_v*0.269578*(pr/T)-11.27*(e/T);
+    const dN=Ng_std-Ng_r;
+    const dD=dN*dl/1e6;
+    const dlPopr=dl+dD;
+    impData.push({lp:Math.round(lp),ts,tm,p:pr,dl,e:e.toFixed(4),dN:dN.toFixed(4),dD:(dD*1000).toFixed(4),dlPopr:dlPopr.toFixed(4)});
+  }
+  if(!impData.length){alert('Brak danych do przetworzenia. Sprawdź format pliku.');return;}
+
+  let html='<thead><tr><th>Lp.</th><th>ts [°C]</th><th>tm [°C]</th><th>p [hPa]</th><th>D [m]</th><th>e [hPa]</th><th>ΔN [ppm]</th><th>ΔD [mm]</th><th>D\' [m]</th></tr></thead><tbody>';
+  for(const r of impData){
+    html+=`<tr><td>${r.lp}</td><td>${r.ts}</td><td>${r.tm}</td><td>${r.p}</td><td>${r.dl}</td><td>${r.e}</td><td>${r.dN}</td><td>${r.dD}</td><td>${r.dlPopr}</td></tr>`;
+  }
+  html+='</tbody>';
+  document.getElementById('impTable').innerHTML=html;
+  document.getElementById('impResults').style.display='block';
+}
+
+function exportCSV(){
+  if(!impData.length) return;
+  let csv='Lp;ts[°C];tm[°C];p[hPa];D[m];e[hPa];dN[ppm];dD[mm];D_popr[m]\n';
+  for(const r of impData){
+    csv+=`${r.lp};${r.ts};${r.tm};${r.p};${r.dl};${r.e};${r.dN};${r.dD};${r.dlPopr}\n`;
+  }
+  const blob=new Blob([csv],{type:'text/csv;charset=utf-8;'});
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);
+  a.download='dlugosci_poprawione.csv';a.click();
+}
+
+// ══════════════════════════════════════════════════
+//  TAB 5 – ŁUK–CIĘCIWA
+// ══════════════════════════════════════════════════
+let arcGenerated=false, arcChartInst=null;
+
+function calcArcChord(){
+  arcGenerated=true;
+  const R=6371000;
+  const labels=[],vals=[];
+  for(let km=1;km<=100;km++){
+    const d=km*1000;
+    const dc=-(d*d*d)/(24*R*R)*1000; // wynik w mm (ujemny)
+    labels.push(km);
+    vals.push(Math.abs(dc)); // prezentujemy jako wartość bezwzględną
+  }
+
+  if(arcChartInst) arcChartInst.destroy();
+  const ctx=document.getElementById('arcChart').getContext('2d');
+  arcChartInst=new Chart(ctx,{
+    type:'line',
+    data:{labels,datasets:[{
+      label:'|Δc| [mm]',data:vals,
+      borderColor:'#3fb950',backgroundColor:'rgba(63,185,80,.1)',
+      borderWidth:2,pointRadius:2,tension:.3,fill:true
+    }]},
+    options:{
+      responsive:true,maintainAspectRatio:false,
+      plugins:{legend:{labels:{color:'#8b949e',font:{family:'JetBrains Mono'}}},
+        tooltip:{callbacks:{label:c=>`|Δc| = ${c.parsed.y.toFixed(4)} mm`}}},
+      scales:{
+        x:{title:{display:true,text:'Odległość d [km]',color:'#8b949e'},
+           ticks:{color:'#8b949e',maxTicksLimit:11},grid:{color:'#1f2937'}},
+        y:{title:{display:true,text:'|Δc| [mm]',color:'#8b949e'},
+           ticks:{color:'#8b949e'},grid:{color:'#1f2937'}}
+      }
+    }
+  });
+
+  let html='<thead><tr><th>d [km]</th><th>d [m]</th><th>Δc [mm]</th></tr></thead><tbody>';
+  for(let km=1;km<=100;km++){
+    const d=km*1000;
+    const dc=(d*d*d)/(24*R*R)*1000;
+    html+=`<tr><td>${km}</td><td>${d}</td><td>${dc.toFixed(6)}</td></tr>`;
+  }
+  html+='</tbody>';
+  document.getElementById('arcTable').innerHTML=html;
+}
+
+// ══════════════════════════════════════════════════
+//  TAB 6 – RS-232 (Web Serial API)
+// ══════════════════════════════════════════════════
+let serialPort=null, serialReader=null, serialWriter=null, serialReading=false;
+
+function log(msg, color='#39d353'){
+  const t=document.getElementById('serialTerminal');
+  const ts=new Date().toLocaleTimeString('pl-PL',{hour12:false});
+  t.innerHTML+=`<span style="color:#555">[${ts}]</span> <span style="color:${color}">${msg}</span><br>`;
+  t.scrollTop=t.scrollHeight;
+}
+
+async function serialConnect(){
+  if(!('serial' in navigator)){
+    log('❌ Web Serial API niedostępne. Użyj Chrome/Edge ≥ 89.','#f78166');
+    return;
+  }
+  try{
+    serialPort=await navigator.serial.requestPort();
+    const baud=parseInt(document.getElementById('serialBaud').value);
+    const dataBits=parseInt(document.getElementById('serialData').value);
+    const parity=document.getElementById('serialParity').value;
+    const stopBits=parseInt(document.getElementById('serialStop').value);
+    await serialPort.open({baudRate:baud,dataBits,parity,stopBits});
+    document.getElementById('serialDot').classList.add('connected');
+    document.getElementById('serialStatus').textContent=`Połączony (${baud} baud, ${dataBits}N${stopBits})`;
+    log(`✓ Port otwarty: ${baud} baud, ${dataBits}${parity[0].toUpperCase()}${stopBits}`);
+    startReading();
+  } catch(e){ log(`❌ Błąd: ${e.message}`,'#f78166'); }
+}
+
+async function startReading(){
+  serialReading=true;
+  const decoder=new TextDecoderStream();
+  serialPort.readable.pipeTo(decoder.writable);
+  serialReader=decoder.readable.getReader();
+  try{
+    while(serialReading){
+      const {value,done}=await serialReader.read();
+      if(done) break;
+      if(value) log(value.replace(/[\r\n]+/g,' '),'#e3b341');
+    }
+  } catch(e){ if(serialReading) log(`Błąd odczytu: ${e.message}`,'#f78166'); }
+}
+
+async function serialDisconnect(){
+  serialReading=false;
+  try{ if(serialReader) await serialReader.cancel(); } catch(e){}
+  try{ if(serialPort) await serialPort.close(); } catch(e){}
+  serialPort=null;
+  document.getElementById('serialDot').classList.remove('connected');
+  document.getElementById('serialStatus').textContent='Niepołączony';
+  log('Rozłączono.','#8b949e');
+}
+
+async function serialSendData(){
+  if(!serialPort||!serialPort.writable){log('Brak połączenia.','#f78166');return;}
+  const text=document.getElementById('serialSend').value;
+  const crlf=document.getElementById('serialCRLF').checked;
+  const encoder=new TextEncoderStream();
+  encoder.readable.pipeTo(serialPort.writable);
+  const writer=encoder.writable.getWriter();
+  await writer.write(text+(crlf?'\r\n':''));
+  writer.close();
+  log(`→ Wysłano: ${text}`,'#58a6ff');
+}
+
+function clearTerminal(){ document.getElementById('serialTerminal').innerHTML=''; }
+function copyTerminal(){
+  const t=document.getElementById('serialTerminal');
+  navigator.clipboard.writeText(t.innerText);
+}
+
+// init on load
+window.addEventListener('load',()=>{
+  calcNg0();
+  calcArcChord();
+});
+</script>
+</body>
+</html>
